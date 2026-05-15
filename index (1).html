@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mohamed Salah — CIE Engineer</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=DM+Sans:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #030a0f;
+    --surface: #071420;
+    --border: #0d2a3a;
+    --signal: #00e5ff;
+    --signal-dim: rgba(0,229,255,0.15);
+    --signal-glow: rgba(0,229,255,0.5);
+    --accent: #ff6b35;
+    --accent-dim: rgba(255,107,53,0.15);
+    --text: #c8e8f0;
+    --text-dim: #4a7a8a;
+    --grid: rgba(0,229,255,0.04);
+    --white: #e8f4f8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 8px; height: 8px;
+    background: var(--signal);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s ease;
+    box-shadow: 0 0 10px var(--signal), 0 0 30px var(--signal-glow);
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid var(--signal);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.15s ease;
+    opacity: 0.5;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Oscilloscope canvas */
+  #osc-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.12;
+  }
+
+  /* Nav */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 3rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(3,10,15,0.85);
+    backdrop-filter: blur(16px);
+  }
+
+  .nav-logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 1rem;
+    color: var(--signal);
+    letter-spacing: 3px;
+    text-decoration: none;
+  }
+
+  .nav-links {
+    display: flex; gap: 2.5rem; list-style: none;
+  }
+
+  .nav-links a {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.3s;
+    position: relative;
+  }
+
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 0;
+    width: 0; height: 1px;
+    background: var(--signal);
+    transition: width 0.3s;
+  }
+
+  .nav-links a:hover { color: var(--signal); }
+  .nav-links a:hover::after { width: 100%; }
+
+  .nav-status {
+    display: flex; align-items: center; gap: 0.6rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #00ff88;
+    box-shadow: 0 0 8px #00ff88;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; align-items: center;
+    padding: 0 3rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+
+  .hero-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    color: var(--signal);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .hero-label::before {
+    content: '// ';
+    opacity: 0.5;
+  }
+
+  h1 {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    line-height: 1.05;
+    color: var(--white);
+    margin-bottom: 0.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  .hero-role {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    color: var(--signal);
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .hero-role span { color: var(--accent); }
+
+  .hero-desc {
+    font-weight: 300;
+    line-height: 1.8;
+    color: var(--text-dim);
+    max-width: 480px;
+    margin-bottom: 3rem;
+    font-size: 1rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+  }
+
+  .hero-ctas {
+    display: flex; gap: 1rem; flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 0.8s 1s forwards;
+  }
+
+  .btn-primary {
+    padding: 0.85rem 2rem;
+    background: var(--signal);
+    color: var(--bg);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: all 0.3s;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+
+  .btn-primary:hover {
+    background: var(--white);
+    box-shadow: 0 0 30px var(--signal-glow);
+    transform: translateY(-2px);
+  }
+
+  .btn-outline {
+    padding: 0.85rem 2rem;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: all 0.3s;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+
+  .btn-outline:hover {
+    border-color: var(--signal);
+    color: var(--signal);
+    background: var(--signal-dim);
+  }
+
+  /* Hero right side */
+  .hero-right {
+    opacity: 0;
+    animation: fadeIn 1.2s 0.6s forwards;
+  }
+
+  .signal-display {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .signal-display::before {
+    content: 'SIGNAL MONITOR';
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    position: absolute;
+    top: 1rem; left: 1.5rem;
+  }
+
+  .signal-display::after {
+    content: 'CH1: ACTIVE';
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: var(--signal);
+    position: absolute;
+    top: 1rem; right: 1.5rem;
+  }
+
+  #signal-canvas {
+    width: 100%;
+    height: 200px;
+    margin-top: 1.5rem;
+  }
+
+  .signal-readouts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .readout {
+    text-align: center;
+  }
+
+  .readout-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+
+  .readout-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--signal);
+  }
+
+  .readout-value.accent { color: var(--accent); }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .info-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1rem;
+    border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    transition: all 0.3s;
+  }
+
+  .info-card:hover {
+    border-color: var(--signal);
+    color: var(--signal);
+    background: var(--signal-dim);
+  }
+
+  .info-card span {
+    display: block;
+    color: var(--text);
+    font-size: 0.85rem;
+    margin-top: 0.3rem;
+  }
+
+  /* Section */
+  section {
+    position: relative; z-index: 1;
+    padding: 6rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 4rem;
+  }
+
+  .section-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--signal);
+    letter-spacing: 2px;
+  }
+
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 700;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    color: var(--white);
+    letter-spacing: 2px;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, var(--border), transparent);
+  }
+
+  /* Skills */
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .skill-category {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2rem;
+    border-radius: 4px;
+    transition: border-color 0.3s, transform 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .skill-category::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 0;
+    background: var(--signal);
+    transition: height 0.4s ease;
+  }
+
+  .skill-category:hover { border-color: var(--signal); transform: translateY(-4px); }
+  .skill-category:hover::before { height: 100%; }
+
+  .skill-cat-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--signal);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .skill-bars {
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+
+  .skill-item label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+    letter-spacing: 1px;
+  }
+
+  .skill-item label span {
+    color: var(--text-dim);
+    font-size: 0.65rem;
+  }
+
+  .bar-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--signal), var(--signal-glow));
+    border-radius: 2px;
+    width: 0;
+    transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 0 8px var(--signal);
+  }
+
+  .bar-fill.accent-bar {
+    background: linear-gradient(to right, var(--accent), rgba(255,107,53,0.5));
+    box-shadow: 0 0 8px rgba(255,107,53,0.5);
+  }
+
+  /* Projects */
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .project-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2rem;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .project-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--signal), transparent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+
+  .project-card:hover {
+    border-color: var(--border);
+    transform: translateY(-6px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 30px rgba(0,229,255,0.06);
+  }
+
+  .project-card:hover::after { transform: scaleX(1); }
+
+  .project-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--signal);
+    background: var(--signal-dim);
+    padding: 0.25rem 0.75rem;
+    border-radius: 2px;
+    display: inline-block;
+    margin-bottom: 1.2rem;
+    text-transform: uppercase;
+  }
+
+  .project-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--white);
+    letter-spacing: 1px;
+    margin-bottom: 0.8rem;
+    line-height: 1.4;
+  }
+
+  .project-desc {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--text-dim);
+    font-weight: 300;
+    margin-bottom: 1.5rem;
+  }
+
+  .project-metrics {
+    display: flex; gap: 1.5rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .metric {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+  }
+
+  .metric strong {
+    display: block;
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem;
+    color: var(--accent);
+    margin-bottom: 0.2rem;
+  }
+
+  .project-tech {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  .tech-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 0.2rem 0.6rem;
+    border-radius: 2px;
+  }
+
+  /* Education */
+  .edu-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2rem;
+    align-items: start;
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .edu-card:hover { border-color: var(--signal); }
+
+  .edu-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--signal);
+  }
+
+  .edu-school {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    color: var(--signal);
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .edu-degree {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1.4rem;
+    color: var(--white);
+    font-weight: 400;
+    margin-bottom: 0.5rem;
+  }
+
+  .edu-meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-bottom: 1.5rem;
+  }
+
+  .edu-courses {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+  }
+
+  .course-chip {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.7rem;
+    border-radius: 2px;
+    transition: all 0.3s;
+  }
+
+  .course-chip:hover {
+    border-color: var(--signal);
+    color: var(--signal);
+    background: var(--signal-dim);
+  }
+
+  .gpa-display {
+    text-align: right;
+  }
+
+  .gpa-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .gpa-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 3rem;
+    font-weight: 900;
+    color: var(--signal);
+    line-height: 1;
+    text-shadow: 0 0 30px var(--signal-glow);
+  }
+
+  .gpa-max {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-top: 0.3rem;
+  }
+
+  .honor-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: #ffd700;
+    border: 1px solid rgba(255,215,0,0.3);
+    background: rgba(255,215,0,0.05);
+    padding: 0.4rem 1rem;
+    border-radius: 2px;
+    margin-top: 1rem;
+    text-transform: uppercase;
+  }
+
+  /* About / terminal */
+  .terminal {
+    background: #010d14;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .terminal-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.red { background: #ff5f57; }
+  .dot.yellow { background: #febc2e; }
+  .dot.green { background: #28c840; }
+
+  .terminal-title {
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-left: 0.5rem;
+  }
+
+  .terminal-body {
+    padding: 2rem;
+    line-height: 2;
+    font-size: 0.85rem;
+  }
+
+  .t-prompt { color: var(--signal); }
+  .t-cmd { color: var(--white); }
+  .t-out { color: var(--text-dim); }
+  .t-string { color: #98d4a3; }
+  .t-num { color: var(--accent); }
+  .t-key { color: #a2c4e0; }
+  .t-cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--signal);
+    animation: blink 1s step-end infinite;
+    vertical-align: middle;
+    margin-left: 2px;
+  }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* Footer */
+  footer {
+    position: relative; z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 100%;
+  }
+
+  .footer-left {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 0.9rem;
+    color: var(--signal);
+    letter-spacing: 3px;
+  }
+
+  .footer-right {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Scanline overlay */
+  .scanlines {
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--signal); }
+
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .hero { padding: 0 1.5rem; }
+    .hero-inner { grid-template-columns: 1fr; }
+    section { padding: 4rem 1.5rem; }
+    .edu-card { grid-template-columns: 1fr; }
+    .gpa-display { text-align: left; }
+    footer { flex-direction: column; gap: 1rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="scanlines"></div>
+<canvas id="osc-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">M.SALAH</a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#education">Education</a></li>
+  </ul>
+  <div class="nav-status">
+    <div class="status-dot"></div>
+    OPEN TO INTERNSHIP
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-left">
+      <div class="hero-label">Communications & Information Engineering</div>
+      <h1>Mohamed<br>Salah</h1>
+      <div class="hero-role">BSc. Engineering @ Zewail City &nbsp;<span>//</span>&nbsp; Est. 2028</div>
+      <p class="hero-desc">
+        Engineering student fluent in the language of signals, data, and systems.
+        Building at the intersection of software and communications — from optimized data structures
+        to digital circuit design.
+      </p>
+
+    </div>
+
+    <div class="hero-right">
+      <div class="signal-display">
+        <canvas id="signal-canvas"></canvas>
+        <div class="signal-readouts">
+          <div class="readout">
+            <div class="readout-label">GPA</div>
+            <div class="readout-value">3.51</div>
+          </div>
+          <div class="readout">
+            <div class="readout-label">Year</div>
+            <div class="readout-value accent">Y2</div>
+          </div>
+          <div class="readout">
+            <div class="readout-label">Projects</div>
+            <div class="readout-value">4+</div>
+          </div>
+        </div>
+      </div>
+      <div class="info-grid">
+        <div class="info-card">
+          MY LOCATION
+          <span>El Fayoum, Egypt</span>
+        </div>
+        <div class="info-card">
+          UNIVERSITY
+          <span>Zewail City — Giza</span>
+        </div>
+        <div class="info-card">
+          LANGUAGES
+          <span>Python · C++ · SQL · MATLAB</span>
+        </div>
+        <div class="info-card">
+          STATUS
+          <span>Seeking Internship</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-header reveal">
+    <span class="section-num">01</span>
+    <h2 class="section-title">ABOUT</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="terminal reveal">
+    <div class="terminal-header">
+      <div class="dot red"></div>
+      <div class="dot yellow"></div>
+      <div class="dot green"></div>
+      <span class="terminal-title">~ mohamed-salah / profile.json</span>
+    </div>
+    <div class="terminal-body">
+      <div><span class="t-prompt">❯ </span><span class="t-cmd">cat profile.json</span></div>
+      <div><span class="t-out">{</span></div>
+      <div>&nbsp;&nbsp;<span class="t-key">"name"</span>: <span class="t-string">"Mohamed Salah"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"location"</span>: <span class="t-string">"El Fayoum, Egypt"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"university_location"</span>: <span class="t-string">"Zewail City of Science and Technology — Giza"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"major"</span>: <span class="t-string">"Communications and Information Engineering"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"gpa"</span>: <span class="t-num">3.51</span>,</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"expected_graduation"</span>: <span class="t-num">2028</span>,</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"hardware"</span>: [<span class="t-string">"KiCAD"</span>, <span class="t-string">"Proteus"</span>, <span class="t-string">"PCB Design"</span>, <span class="t-string">"Digital Logic"</span>],</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"interests"</span>: [<span class="t-string">"Signal Processing"</span>, <span class="t-string">"RF / Anti-Drone"</span>, <span class="t-string">"Machine Learning"</span>, <span class="t-string">"PCB Design"</span>],</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"ai_tools"</span>: [<span class="t-string">"GitHub Copilot"</span>, <span class="t-string">"Cursor AI"</span>],</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"leadership"</span>: <span class="t-string">"Project Management · Team Coordination"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"entrepreneurship"</span>: <span class="t-string">"Business Modeling · Innovation · Venture Creation"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"seeking"</span>: <span class="t-string">"Software / Hardware / Engineering Internship"</span>,</div>
+      <div>&nbsp;&nbsp;<span class="t-key">"honors"</span>: <span class="t-string">"Dean's List"</span></div>
+      <div><span class="t-out">}</span></div>
+      <div><span class="t-prompt">❯ </span><span class="t-cursor"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="section-header reveal">
+    <span class="section-num">02</span>
+    <h2 class="section-title">SKILLS</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="skills-grid">
+    <div class="skill-category reveal">
+      <div class="skill-cat-title">// Programming & AI Tools</div>
+      <div class="skill-bars">
+        <div class="skill-item">
+          <label>Python <span>Advanced</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="90"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>C++ <span>Intermediate</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="72"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>SQL <span>Intermediate</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="68"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>MATLAB / Simulink <span>Intermediate</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="70"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>HTML / CSS / JavaScript <span>Frontend</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="60"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>GitHub Copilot · Cursor AI <span>AI-Assisted Dev</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="78"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="skill-category reveal" style="transition-delay:0.15s">
+      <div class="skill-cat-title">// Engineering & Hardware</div>
+      <div class="skill-bars">
+        <div class="skill-item">
+          <label>Signals & Systems <span>Strong</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="85"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>Digital Design <span>Strong</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="80"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>Computer Architecture <span>Intermediate</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="73"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>KiCAD (Schematic + PCB Layout) <span>Strong</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="80"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>Proteus (Circuit Simulation) <span>Strong</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="78"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>Machine Learning Basics <span>Intermediate</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="60"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>Data Structures & Algorithms <span>Advanced</span></label>
+          <div class="bar-track"><div class="bar-fill" data-width="88"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="skill-category reveal" style="transition-delay:0.3s">
+      <div class="skill-cat-title">// Tools & Soft Skills</div>
+      <div class="skill-bars">
+        <div class="skill-item">
+          <label>Git / GitHub <span></span></label>
+          <div class="bar-track"><div class="bar-fill accent-bar" data-width="78"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>Excel (Advanced) <span></span></label>
+          <div class="bar-track"><div class="bar-fill accent-bar" data-width="82"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>Project Management <span></span></label>
+          <div class="bar-track"><div class="bar-fill accent-bar" data-width="72"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>Team Leadership <span></span></label>
+          <div class="bar-track"><div class="bar-fill accent-bar" data-width="75"></div></div>
+        </div>
+        <div class="skill-item">
+          <label>Entrepreneurship <span></span></label>
+          <div class="bar-track"><div class="bar-fill accent-bar" data-width="65"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-header reveal">
+    <span class="section-num">03</span>
+    <h2 class="section-title">PROJECTS</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="projects-grid">
+    <div class="project-card reveal">
+      <div class="project-tag">Hardware · PCB Design</div>
+      <div class="project-title">Mini PCB Projects — KiCAD + Proteus</div>
+      <p class="project-desc">Built several small-scale PCB projects including a digital thermometer (LM35 + 8-bit ARM microcontroller). Designed schematics and 2-layer layouts in KiCAD, then ran full analog/digital simulations in Proteus before fabrication. Developed strong hands-on proficiency with Proteus for circuit verification and debugging.</p>
+      <div class="project-tech">
+        <span class="tech-tag">KiCAD</span>
+        <span class="tech-tag">Proteus</span>
+        <span class="tech-tag">LM35</span>
+        <span class="tech-tag">ARM MCU</span>
+        <span class="tech-tag">PCB Layout</span>
+        <span class="tech-tag">Circuit Simulation</span>
+      </div>
+    </div>
+    <div class="project-card reveal" style="transition-delay:0.1s">
+      <div class="project-tag">Algorithms · Python</div>
+      <div class="project-title">Data Structures in Signal Processing</div>
+      <p class="project-desc">Implemented and analyzed circular buffers, priority queues, and hash tables for real-time signal simulation in Python. Strong understanding of how different data structures behave under signal workloads — applied concepts from coursework to practical, working code.</p>
+      <div class="project-tech">
+        <span class="tech-tag">Python</span>
+        <span class="tech-tag">DSP</span>
+        <span class="tech-tag">Algorithm Design</span>
+        <span class="tech-tag">Data Structures</span>
+      </div>
+    </div>
+    <div class="project-card reveal" style="transition-delay:0.2s">
+      <div class="project-tag">Web Development</div>
+      <div class="project-title">Personal Portfolio Website</div>
+      <p class="project-desc">Built a responsive personal portfolio using HTML, CSS, and JavaScript. Focused on clean UI, mobile-first layouts, and accessibility across all device sizes to showcase academic projects and skills.</p>
+      <div class="project-tech">
+        <span class="tech-tag">HTML</span>
+        <span class="tech-tag">CSS</span>
+        <span class="tech-tag">JavaScript</span>
+        <span class="tech-tag">Responsive Design</span>
+      </div>
+    </div>
+    <div class="project-card reveal" style="transition-delay:0.3s">
+      <div class="project-tag">Database · Backend</div>
+      <div class="project-title">Database Design & SQL Implementation</div>
+      <p class="project-desc">Designed and implemented a normalized database schema for a small-scale application. Practiced complex SQL queries for data retrieval, insertion, and relational data management.</p>
+      <div class="project-tech">
+        <span class="tech-tag">SQL</span>
+        <span class="tech-tag">Database Design</span>
+        <span class="tech-tag">Schema Modeling</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EDUCATION -->
+<section id="education">
+  <div class="section-header reveal">
+    <span class="section-num">04</span>
+    <h2 class="section-title">EDUCATION</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="edu-card reveal">
+    <div>
+      <div class="edu-school">Zewail City of Science and Technology</div>
+      <div class="edu-degree">BSc. Communications and Information Engineering</div>
+      <div class="edu-meta">Zewail City — Giza, Egypt &nbsp;·&nbsp; Expected 2028 &nbsp;·&nbsp; Dean's List</div>
+      <div class="edu-courses">
+        <span class="course-chip">Data Structures & Algorithms</span>
+        <span class="course-chip">Signals and Systems</span>
+        <span class="course-chip">Database Management</span>
+        <span class="course-chip">Linear Algebra</span>
+        <span class="course-chip">Differential Equations</span>
+        <span class="course-chip">Discrete Mathematics</span>
+        <span class="course-chip">Digital Design</span>
+        <span class="course-chip">Computer Architecture</span>
+        <span class="course-chip">Advanced Circuits</span>
+        <span class="course-chip">Digital Signal Processing (DSP)</span>
+        <span class="course-chip">Probability & Stochastic Processes</span>
+        <span class="course-chip">Thermodynamics & Optics</span>
+        <span class="course-chip">PCB Design Workshop (KiCAD · Proteus)</span>
+        <span class="course-chip">MATLAB & Simulink for Engineering</span>
+        <span class="course-chip">Project Management</span>
+        <span class="course-chip">Entrepreneurship</span>
+      </div>
+      <div class="honor-badge">⭐ Dean's List — Consistent Academic Recognition</div>
+    </div>
+    <div class="gpa-display">
+      <div class="gpa-label">Cumulative GPA</div>
+      <div class="gpa-value">3.51</div>
+      <div class="gpa-max">/ 4.00</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-left">M.SALAH</div>
+  <div class="footer-right">COMMUNICATIONS & INFORMATION ENGINEERING · ZEWAIL CITY, GIZA · EL FAYOUM, EGYPT · 2028</div>
+</footer>
+
+<script>
+  // Cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  (function animCursor() {
+    rx += (mx - rx) * 0.18;
+    ry += (my - ry) * 0.18;
+    cursor.style.left = mx - 4 + 'px';
+    cursor.style.top = my - 4 + 'px';
+    ring.style.left = rx - 18 + 'px';
+    ring.style.top = ry - 18 + 'px';
+    requestAnimationFrame(animCursor);
+  })();
+
+  // Oscilloscope background
+  const oscCanvas = document.getElementById('osc-canvas');
+  const octx = oscCanvas.getContext('2d');
+  oscCanvas.width = window.innerWidth;
+  oscCanvas.height = window.innerHeight;
+  let oscT = 0;
+  function drawOsc() {
+    octx.clearRect(0, 0, oscCanvas.width, oscCanvas.height);
+    const w = oscCanvas.width, h = oscCanvas.height;
+    const lines = 3;
+    for (let l = 0; l < lines; l++) {
+      octx.beginPath();
+      const yBase = h * (0.25 + l * 0.25);
+      const amp = 30 + l * 20;
+      const freq = 0.008 + l * 0.003;
+      for (let x = 0; x < w; x++) {
+        const y = yBase + Math.sin((x * freq) + oscT + l * 2) * amp
+                        + Math.sin((x * freq * 2.5) + oscT * 0.7) * (amp * 0.3);
+        if (x === 0) octx.moveTo(x, y);
+        else octx.lineTo(x, y);
+      }
+      const alpha = [0.8, 0.5, 0.3][l];
+      octx.strokeStyle = `rgba(0,229,255,${alpha})`;
+      octx.lineWidth = [1.5, 1, 0.8][l];
+      octx.stroke();
+    }
+    oscT += 0.015;
+    requestAnimationFrame(drawOsc);
+  }
+  drawOsc();
+  window.addEventListener('resize', () => {
+    oscCanvas.width = window.innerWidth;
+    oscCanvas.height = window.innerHeight;
+  });
+
+  // Signal monitor canvas (hero)
+  const sigCanvas = document.getElementById('signal-canvas');
+  const sctx = sigCanvas.getContext('2d');
+  sigCanvas.width = sigCanvas.offsetWidth;
+  sigCanvas.height = 200;
+  let sigT = 0;
+  function drawSignal() {
+    const w = sigCanvas.width, h = sigCanvas.height;
+    sctx.clearRect(0, 0, w, h);
+
+    // Grid
+    sctx.strokeStyle = 'rgba(0,229,255,0.06)';
+    sctx.lineWidth = 0.5;
+    for (let gx = 0; gx <= w; gx += w / 8) {
+      sctx.beginPath(); sctx.moveTo(gx, 0); sctx.lineTo(gx, h); sctx.stroke();
+    }
+    for (let gy = 0; gy <= h; gy += h / 4) {
+      sctx.beginPath(); sctx.moveTo(0, gy); sctx.lineTo(w, gy); sctx.stroke();
+    }
+
+    // Signal
+    sctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const t = (x / w) * Math.PI * 6 + sigT;
+      const y = h / 2 + Math.sin(t) * (h * 0.32) + Math.sin(t * 2.1) * (h * 0.08);
+      if (x === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    const grad = sctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, 'rgba(0,229,255,0.2)');
+    grad.addColorStop(0.5, 'rgba(0,229,255,1)');
+    grad.addColorStop(1, 'rgba(0,229,255,0.2)');
+    sctx.strokeStyle = grad;
+    sctx.lineWidth = 2;
+    sctx.shadowColor = 'rgba(0,229,255,0.8)';
+    sctx.shadowBlur = 8;
+    sctx.stroke();
+    sctx.shadowBlur = 0;
+
+    sigT += 0.025;
+    requestAnimationFrame(drawSignal);
+  }
+  sigCanvas.width = sigCanvas.parentElement.offsetWidth - 48;
+  drawSignal();
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(r => observer.observe(r));
+
+  // Skill bars
+  const barObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.querySelectorAll('.bar-fill').forEach(b => {
+          setTimeout(() => { b.style.width = b.dataset.width + '%'; }, 200);
+        });
+        barObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.skill-category').forEach(s => barObs.observe(s));
+</script>
+</body>
+</html>
